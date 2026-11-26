@@ -40,15 +40,16 @@ little-endian.
 
 | Envoi | Contenu | Réponse |
 |-------|---------|---------|
-| `NUM` | 1 octet : nombre de commandes qui suivent ; 0 démarre le processeur | |
+| `BOOT` | `0x00` : démarre le processeur | |
 | `INIT` | `0x01`, `ADDR` (4 octets), `SIZE` (4 octets), puis `SIZE` octets à écrire en mémoire à partir de `ADDR` | |
 | `DUMP` | `0x03`, `ADDR` (4 octets), `SIZE` (4 octets) | `SIZE` octets lus en mémoire |
 | `PING` | `0x02` | `0xaa` |
 
-Après la dernière des `NUM` commandes, le bootloader rend la main au
-processeur, qui démarre à l'adresse 0. Pendant qu'il répond (`DUMP`,
-`PING`), le bootloader ignore ce qu'il reçoit : attendre la fin de la
-réponse avant d'envoyer la commande suivante.
+Le bootloader exécute les commandes une à une, jusqu'à `BOOT` : il rend
+alors la main au processeur, qui démarre à l'adresse 0. Une commande
+inconnue est ignorée. Pendant qu'il répond (`DUMP`, `PING`), le bootloader
+ignore ce qu'il reçoit : attendre la fin de la réponse avant d'envoyer la
+commande suivante.
 
 ## Avancement
 
@@ -62,15 +63,15 @@ donne l'avancement et la prochaine partie à faire, dans l'ordre des étapes ;
 
 ### Étape 1 : charger
 
-Compléter `boot_load()` dans `xp.py` : envoyer `NUM = 2`, puis `INIT` avec
-l'image du programme à l'adresse 0, puis `PING`. Lire la réponse de `PING`
-et vérifier qu'elle vaut `0xaa`.
+Compléter `boot_load()` dans `xp.py` : envoyer `INIT` avec l'image du
+programme à l'adresse 0, puis `PING`. Lire la réponse de `PING` et vérifier
+qu'elle vaut `0xaa`, puis envoyer `BOOT` pour démarrer le programme.
 
 **À valider :** la réponse de `PING` et l'écho de `hello calf`.
 
 ### Étape 2 : vérifier
 
-Ajouter `DUMP` entre `INIT` et `PING` (`NUM = 3`) pour relire la mémoire,
+Ajouter `DUMP` entre `INIT` et `PING` pour relire la mémoire,
 et comparer la réponse avec l'image envoyée. Le délai de lecture doit
 couvrir l'envoi de l'image et la réponse : 10 bits par octet à 4800 bauds.
 
@@ -87,8 +88,8 @@ sans toucher au bitstream (`--no-prog` évite même de reprogrammer le FPGA).
 
 ### Étape 4 : redémarrer sans recharger
 
-Compléter `boot_skip()` : envoyer `NUM = 0` pour démarrer le processeur sur
-le programme déjà en mémoire. Essayer :
+Compléter `boot_skip()` : envoyer `BOOT` seul pour démarrer le processeur
+sur le programme déjà en mémoire. Essayer :
 
 ```
 python3 xp/0_2_boot/xp.py --no-prog --no-load
@@ -107,7 +108,7 @@ principale du dépôt.
 ## Aide
 
 - `(0).to_bytes(4, "little")` et `len(image).to_bytes(4, "little")` donnent
-  `ADDR` et `SIZE` ; `bytes([2, CMD_INIT])` donne `NUM` et la commande.
+  `ADDR` et `SIZE` ; `bytes([CMD_INIT])` donne la commande.
 - `uart.read(n, timeout)` attend `n` octets pendant `timeout` secondes, et
   renvoie moins d'octets si le délai expire.
 - `sum(a != b for a, b in zip(x, y))` compte les octets différents de deux

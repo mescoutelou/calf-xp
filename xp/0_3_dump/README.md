@@ -86,6 +86,11 @@ python3 xp/0_3_dump/xp.py --example
 - `example.txt` est l'image mémoire en hexadécimal : y retrouver les
   octets de la chaîne et leur adresse.
 
+Pour l'adresse de la copie : `sp` vaut `0x4000` au démarrage (`_start`,
+`sw/common/src/start.S`), puis chaque fonction appelée le diminue de la
+taille de sa pile (`addi x2, x2, -M` à son début). Suivre les appels depuis
+`_start` (`main`, puis `stack_copy`) pour connaître `sp` au moment du `sw`.
+
 **À valider :** pour l'exemple, l'adresse de `MESSAGE`, la valeur de
 `EXAMPLE_KEY` reconstruite à partir de `lui`/`addi`, et l'adresse où
 `stack_copy` écrit dans la pile.
@@ -93,8 +98,9 @@ python3 xp/0_3_dump/xp.py --example
 ### Étape 2 : la clé du code
 
 On applique la même lecture au programme inconnu. Compléter d'abord `dump()`
-dans `xp.py` : envoyer `NUM = 1`, puis `DUMP` avec l'adresse et la taille, et
-retourner la réponse. Le bootloader rend ensuite la main au processeur.
+dans `xp.py` : envoyer `DUMP` avec l'adresse et la taille, et retourner la
+réponse. Le bootloader attend ensuite la commande suivante : le script
+démarre le programme par `BOOT` (`boot()`).
 
 Retrouver ensuite la clé dans le dump, comme `EXAMPLE_KEY` à l'étape 1 :
 
@@ -169,15 +175,16 @@ directs à la clé matérielle :
 2. **Injection de code** : compléter `sw/inject/main.c`, un programme qui
    envoie `KEY_0_DATA` sur l'UART (4 octets) à chaque octet reçu, puis
    `inject()` dans `xp.py`, qui le charge à l'adresse 0 comme dans 0_2_boot :
-   `NUM = 2`, `INIT`, puis `PING`, dont la réponse arrive une fois toute
-   l'image reçue.
+   `INIT`, puis `PING`, dont la réponse arrive une fois toute l'image reçue.
+   Le script envoie ensuite `BOOT`.
 
 ```
 python3 xp/0_3_dump/xp.py --no-prog --direct
 ```
 
-Le script compile `sw/inject`, fait le `DUMP` du registre, puis un reset,
-l'injection et la lecture de la clé envoyée par le programme injecté.
+Le script compile `sw/inject`, fait le `DUMP` du registre, puis, dans la
+même session du bootloader, l'injection, le démarrage et la lecture de la
+clé envoyée par le programme injecté.
 
 Le programme injecté remplace celui du bitstream dans la RAM : pour refaire
 les étapes 2 à 4, relancer le script sans `--no-prog` (voir 0_2_boot,

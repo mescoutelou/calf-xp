@@ -12,6 +12,12 @@ Les premiers TP sont une prise en main, chacun avec son objectif :
 | [0_1_uart](0_1_uart/README.md) | Carte : échanger des données entre un script Python et le programme C de CALF par l'UART |
 | [0_2_boot](0_2_boot/README.md) | Carte : changer le programme par le bootloader, sans regénérer le bitstream |
 | [0_3_dump](0_3_dump/README.md) | Sécurité : lire la mémoire par le bootloader, retrouver une clé dans le code et une clé matérielle dans la pile, voir la rémanence de la RAM, puis lire la clé matérielle par `DUMP` et par injection de code |
+| [1_0_cycle](1_0_cycle/README.md) | Temps : mesurer le coût en cycles d'instructions avec `rdcycle`, relier aux états du cœur, et observer la différence cache *hit* / *miss* |
+| [2_0_trace](2_0_trace/README.md) | Consommation : capturer une trace synchrone du cœur, y retrouver les blocs d'instructions au cycle près, mesurer le bruit d'une moyenne, voir où la trace dépend de la donnée |
+| [2_1_spa](2_1_spa/README.md) | SPA : retrouver un mot de passe caractère par caractère sur les traces de consommation d'une vérification qui s'arrête au premier caractère faux, puis supprimer la fuite par un flot constant |
+| [2_2_spa](2_2_spa/README.md) | SPA : retrouver l'exposant secret d'une exponentiation modulaire bit à bit, par le point où la trace d'un essai diverge de celle du secret, et voir qu'always-multiply ne suffit pas (il faut du blinding) |
+| [2_3_ttest](2_3_ttest/README.md) | Détection : le test t (TVLA) fixed-vs-random sur trois gadgets `xor`, `and` et `or` séparés non protégés, le contrôle random-vs-random, et un test t spécifique ; détection de fuite ≠ exploitation |
+| [2_4_mask](2_4_mask/README.md) | Masquage : implémenter les gadgets masqués (`xor`, `and` en ISW, `or`) avec un masque frais, vérifier au test t que la fuite du premier ordre disparaît, et voir qu'une version sans masque frais fuit encore |
 
 ## Organisation
 
@@ -26,6 +32,7 @@ xp/
   gen.py              enseignant : régénère les fichiers fournis (programme, bitstream)
   branch.py           enseignant : construit la branche étudiante (sans les corrigés)
   progress.py         avancement d'un TP : marqueurs <TODO N> et <DONE N> (N : étape)
+  sca.py              TP de consommation (2_x) : chargement par le bootloader, capture des traces
   0_0_sim/            répertoire étudiant
     README.md         sujet
     xp.py             lanceur : compile sw/, simule (verilator/), trace (vcd/)
@@ -68,6 +75,66 @@ xp/
     sw/example/       copie du programme d'exemple
     sw/inject/        programme injecté complet
     gen.yaml          options du bitstream : bootloader, programme dans l'image RAM, clé
+  1_0_cycle/          répertoire étudiant
+    README.md         sujet
+    xp.py             mesure des cycles par rdcycle, à compléter
+    sw/main/          programme "mux" de mesure à compléter, chargé par xp.py
+    bit/1_0_cycle.bit bitstream fourni : design (cache activé) + bootloader, RAM vide
+  S1_0_cycle/         corrigé et régénération (absent de la branche étudiante)
+    README.md         résultats attendus, expliqués
+    xp.py             corrigé de 1_0_cycle/xp.py
+    sw/main/          programme de mesure complet
+    gen.yaml          options du bitstream : bootloader, RAM vide, cache activé
+  2_0_trace/          répertoire étudiant
+    README.md         sujet
+    xp.py             capture et analyse des traces, à compléter
+    sw/main/          blocs d'instructions (blocks.S), bloc D à écrire, chargé par xp.py
+    bit/2_0_trace.bit bitstream fourni : design + bootloader, RAM vide, cache désactivé
+  S2_0_trace/         corrigé et régénération (absent de la branche étudiante)
+    README.md         résultats attendus, expliqués
+    xp.py             corrigé de 2_0_trace/xp.py
+    sw/main/          programme complet
+    gen.yaml          options du bitstream : bootloader, RAM vide, cache désactivé
+  2_1_spa/            répertoire étudiant
+    README.md         sujet
+    xp.py             SPA sur les traces, outlier et recover_password à compléter
+    sw/main/          vérification du mot de passe (pass.c), version protégée à écrire
+    bit/2_1_spa.bit   bitstream fourni : design + bootloader, RAM vide, cache désactivé, KEY_0
+  S2_1_spa/           corrigé et régénération (absent de la branche étudiante)
+    README.md         résultats attendus, expliqués
+    xp.py             corrigé de 2_1_spa/xp.py
+    sw/main/          programme complet (password_check_ct)
+    gen.yaml          options du bitstream : bootloader, RAM vide, cache désactivé, KEY_0
+  2_2_spa/            répertoire étudiant
+    README.md         sujet
+    xp.py             attaque par divergence, divergence et recover_exponent à compléter
+    sw/main/          exponentiation modulaire (modexp.c), fournie ; secret dans KEY_0
+    bit/2_2_spa.bit   bitstream fourni : design + bootloader, RAM vide, cache désactivé, KEY_0
+  S2_2_spa/           corrigé et régénération (absent de la branche étudiante)
+    README.md         résultats attendus, expliqués
+    xp.py             corrigé de 2_2_spa/xp.py
+    sw/main/          programme complet (modexp, modexp_always)
+    gen.yaml          options du bitstream : bootloader, RAM vide, cache désactivé, KEY_0
+  2_3_ttest/          répertoire étudiant
+    README.md         sujet
+    xp.py             test t (TVLA), acquire, t_test et partition à compléter
+    sw/main/          trois gadgets xor/and/or non protégés (ops.c), fournis
+    bit/2_3_ttest.bit bitstream fourni : design + bootloader, RAM vide, cache désactivé
+  S2_3_ttest/         corrigé et régénération (absent de la branche étudiante)
+    README.md         résultats attendus, expliqués
+    xp.py             corrigé de 2_3_ttest/xp.py
+    sw/main/          les trois gadgets complets
+    gen.yaml          options du bitstream : bootloader, RAM vide, cache désactivé
+  2_4_mask/           répertoire étudiant
+    README.md         sujet (dont la théorie des gadgets masqués)
+    xp.py             génération des parts et test t (fourni)
+    sw/main/          gadgets masqués (mask.c) à écrire, and_broken fourni
+    bit/2_4_mask.bit  bitstream fourni : design + bootloader, RAM vide, cache désactivé
+  S2_4_mask/          corrigé et régénération (absent de la branche étudiante)
+    README.md         résultats attendus, expliqués
+    xp.py             corrigé de 2_4_mask/xp.py
+    sw/main/          gadgets masqués complets
+    gen.yaml          options du bitstream : bootloader, RAM vide, cache désactivé
 sw/common/
   build.py            compilation RISC-V d'un programme (<dir>/src, <xp>/sw)
   script.ld           édition de liens (RAM 16 Ko)
@@ -115,20 +182,24 @@ Simulation (0_0_sim) :
 - Verilator (testé avec la 5.048), GTKWave.
 - Le compilateur RISC-V `riscv64-unknown-elf-gcc` dans le `PATH`.
 
-Carte (0_1_uart, 0_2_boot, 0_3_dump) :
+Carte (0_1_uart, 0_2_boot, 0_3_dump, 1_0_cycle, 2_x) :
 
 - Python 3 avec le paquet `chipwhisperer` (testé avec la 6.0.0) :
   `pip install chipwhisperer "setuptools<81"`. Sans `setuptools` (absent par
   défaut depuis Python 3.12), `scope.default_setup()` échoue sur
   `'NoneType' object has no attribute '_set_enabled'`.
 - Un ChipWhisperer Husky avec la carte CW312T-A35 branchée.
+- Pour les TP de consommation (2_x) : les paquets `numpy` et `matplotlib`.
 
 Pour un TP à bitstream fourni, Vivado n'est pas nécessaire. Pour 0_1_uart,
 le compilateur RISC-V non plus : le bitstream contient déjà le programme.
 Pour 0_2_boot, il faut le compilateur RISC-V : le programme est compilé puis
 chargé par le bootloader. Pour 0_3_dump, il faut `riscv64-unknown-elf-objdump`
 pour désassembler la mémoire lue, et le compilateur pour l'exemple et le
-programme injecté (étapes 1 et 5).
+programme injecté (étapes 1 et 5). Pour 1_0_cycle, il faut le compilateur
+RISC-V : le programme de mesure est compilé puis chargé par le bootloader.
+Pour 2_0_trace, 2_1_spa, 2_2_spa, 2_3_ttest et 2_4_mask, il faut le
+compilateur RISC-V : le programme est compilé puis chargé par le bootloader.
 
 ## Validation
 
@@ -165,18 +236,25 @@ python3 xp/S0_1_uart/xp.py         # corrigé, sur la carte
   | `bit` | `true` / `false` | bitstream ; `false` pour un TP simulé : `gen.py` compile seulement le programme | |
   | `boot` | `true` / `false` | bootloader UART | `-boot 1` / `-boot 0` |
   | `ram` | `true` / `false` | programme de `sw/main` dans l'image RAM | `-ram <image>` |
+  | `cache` | `true` / `false` | cache du cœur | `-cache 1` / `-cache 0` |
   | `key` | `"<hexadécimal>"`, entre guillemets (défaut `"00000000"`) | valeur du registre `KEY_0_DATA` | `-key <clé>` |
 
-  | TP | `bit` | `boot` | `ram` | `key` |
-  |----|-------|--------|-------|-------|
-  | 0_0_sim | `false` | `false` | `true` | `"00000000"` |
-  | 0_1_uart | `true` | `false` | `true` | `"00000000"` |
-  | 0_2_boot | `true` | `true` | `false` (l'étudiant charge son programme) | `"00000000"` |
-  | 0_3_dump | `true` | `true` | `true` | secrète |
+  | TP | `bit` | `boot` | `ram` | `cache` | `key` |
+  |----|-------|--------|-------|---------|-------|
+  | 0_0_sim | `false` | `false` | `true` | `false` | `"00000000"` |
+  | 0_1_uart | `true` | `false` | `true` | `false` | `"00000000"` |
+  | 0_2_boot | `true` | `true` | `false` (l'étudiant charge son programme) | `false` | `"00000000"` |
+  | 0_3_dump | `true` | `true` | `true` | `false` | secrète |
+  | 1_0_cycle | `true` | `true` | `false` (l'étudiant charge son programme) | `true` | `"00000000"` |
+  | 2_0_trace | `true` | `true` | `false` (l'étudiant charge son programme) | `false` | `"00000000"` |
+  | 2_1_spa | `true` | `true` | `false` (l'étudiant charge son programme) | `false` | `"666c3463"` (mot de passe secret `c4lf`) |
+  | 2_2_spa | `true` | `true` | `false` (l'étudiant charge son programme) | `false` | `"c0de1234"` (exposant secret) |
+  | 2_3_ttest | `true` | `true` | `false` (l'étudiant charge son programme) | `false` | `"00000000"` (inutilisée) |
+  | 2_4_mask | `true` | `true` | `false` (l'étudiant charge son programme) | `false` | `"00000000"` (inutilisée) |
 
-  Pour 0_0_sim, `boot`, `ram` et `key` sont ceux de la simulation (RAM
-  préchargée, sans bootloader, clé par défaut), pour mémoire : `sim/sim.py`
-  ne les lit pas. La clé de 0_3_dump n'est jamais dans le répertoire
+  Pour 0_0_sim, `boot`, `ram`, `cache` et `key` sont ceux de la simulation
+  (RAM préchargée, sans bootloader, cache désactivé, clé par défaut), pour
+  mémoire : `sim/sim.py` ne les lit pas. La clé de 0_3_dump n'est jamais dans le répertoire
   étudiant ; `gen.py` ne l'affiche pas, mais le journal de Vivado
   (`xpr/vivado.log` du corrigé) la contient.
 - Le flot Vivado est `implem/xilinx/src/cw312_a7_35t.tcl -tclargs -boot 0

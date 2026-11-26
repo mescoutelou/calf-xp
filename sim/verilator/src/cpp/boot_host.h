@@ -13,8 +13,8 @@
  * -----                                                                       *
  * Description: Host side of a bootloader session (protocol in                 *
  * calf_bootloader.sv): INIT writes the image at address 0, DUMP reads it back *
- * to check it, and PING checks that the bootloader answers 0xAA. The          *
- * bootloader then releases the core.                                          *
+ * to check it, PING checks that the bootloader answers 0xAA, and BOOT         *
+ * releases the core.                                                          *
  */
 
 #ifndef __BOOT_HOST_H__
@@ -27,8 +27,9 @@ class BootHost {
 public:
   BootHost(UartHost& uart, const Image& image);
 
-  // Sends the commands: NUM, INIT and DUMP. PING is sent by step(), once the
-  // dump has been received (the bootloader drops bytes while answering).
+  // Sends the commands INIT and DUMP. PING, then BOOT, are sent by step(), once
+  // the answer before has been received (the bootloader drops bytes while
+  // answering).
   void start();
 
   // Called once per cycle: checks the answers as they complete

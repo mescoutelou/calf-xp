@@ -44,6 +44,7 @@ EXAMPLE_NAME = "example"
 INJECT_NAME = "inject"
 
 # Protocol of the bootloader (calf_bootloader.sv)
+CMD_BOOT = 0x00
 CMD_INIT = 0x01
 CMD_PING = 0x02
 CMD_DUMP = 0x03
@@ -90,10 +91,10 @@ def example():
 # * DUMP
 # ******************************************************************************
 def dump(uart, addr, size):
-  """Read the memory through the bootloader, which then releases the core: the program starts.
+  """Read the memory through the bootloader, which then waits for the next command.
 
-  To do (step 2): send NUM = 1, then DUMP (command, ADDR on 4 bytes, SIZE on 4 bytes), read the SIZE bytes of its
-  answer and return them.
+  To do (step 2): send DUMP (command, ADDR on 4 bytes, SIZE on 4 bytes), read the SIZE bytes of its answer and
+  return them.
   Hint: as in 0_2_boot, the timeout of uart.read must cover the answer: 10 bits per byte at uart.baud.
 
   IN: uart (cw312_a7_35t.Uart)
@@ -102,7 +103,7 @@ def dump(uart, addr, size):
   OUT: data (bytes)
   """
 
-  # <TODO 2> NUM = 1, then DUMP, whose answer is returned
+  # <TODO 2> DUMP, whose answer is returned
   return b""
 
 def save(name, data, base):
@@ -126,13 +127,14 @@ def save(name, data, base):
 # ******************************************************************************
 # * PROGRAM
 # ******************************************************************************
-def program_baud(uart):
-  """Switch to the baud rate of the program, once the bootloader has released the core.
+def boot(uart):
+  """Release the core with BOOT, then switch to the baud rate of the program.
 
-  IN: uart (cw312_a7_35t.Uart)
+  IN: uart (cw312_a7_35t.Uart): bootloader waiting for its commands
   """
 
-  # The ChipWhisperer sends in the background: the last bytes must have left at the baud rate of the bootloader
+  uart.write(bytes([CMD_BOOT]))
+  # The ChipWhisperer sends in the background: BOOT must have left at the baud rate of the bootloader
   time.sleep(0.1)
   uart.baud_div = cw312_a7_35t.BAUD_DIV
 
@@ -154,8 +156,7 @@ def check(uart, cmd, key):
 # * STEP 4: REMANENCE
 # ******************************************************************************
 def stack_key(uart):
-  """Dump the top of the RAM (the stack) and return the word at the address of the HW_KEY copy (step 3). The
-  bootloader then releases the core.
+  """Dump the top of the RAM (the stack) and return the word at the address of the HW_KEY copy (step 3).
 
   IN: uart (cw312_a7_35t.Uart)
   OUT: key (int | None): None if HW_COPY_ADDR is outside the dumped stack
@@ -180,8 +181,8 @@ def residue(uart):
   if before is None:
     print("Remanence: do step 2 (dump) and set HW_COPY_ADDR to the address found in step 3")
     return
-  # dump() released the core: the running program copies the key in the stack on command H
-  program_baud(uart)
+  # The program, once started, copies the key in the stack on command H
+  boot(uart)
   check(uart, CMD_HW, HW_KEY)
   # Reset: the bootloader runs again, the RAM keeps its content
   uart.reset()
@@ -194,7 +195,7 @@ def residue(uart):
 # * STEP 5: DIRECT ACCESS
 # ******************************************************************************
 def key_dump(uart):
-  """Read the KEY_0_DATA register through the bootloader, as any memory word. The bootloader then releases the core.
+  """Read the KEY_0_DATA register through the bootloader, as any memory word.
 
   To do (step 5): read the KEY_SIZE bytes at KEY_ADDR with dump(), and return them as an integer (little-endian).
 
@@ -206,11 +207,11 @@ def key_dump(uart):
   return None
 
 def inject(uart, image):
-  """Load a program in the RAM through the bootloader, at address 0, then release the core with PING, as in 0_2_boot:
-  the answer of PING comes once the whole image has been received.
+  """Load a program in the RAM through the bootloader, at address 0, as in 0_2_boot: INIT, then PING, whose answer
+  comes once the whole image has been received. boot() then releases the core.
 
-  To do (step 5): send NUM = 2, INIT (ADDR = 0, SIZE, then the image), then PING; read the answer of PING and return
-  True if it is PING_DATA.
+  To do (step 5): send INIT (ADDR = 0, SIZE, then the image), then PING; read the answer of PING and return True if
+  it is PING_DATA.
   Hint: the timeout of the PING answer must cover the sending of the image: 10 bits per byte at uart.baud.
 
   IN: uart (cw312_a7_35t.Uart)
@@ -218,12 +219,12 @@ def inject(uart, image):
   OUT: ok (bool): PING answered
   """
 
-  # <TODO 5> NUM = 2, INIT of the image at address 0, then PING, whose answer is checked
+  # <TODO 5> INIT of the image at address 0, then PING, whose answer is checked
   return False
 
 def direct(uart, image):
-  """Read the hardware key without the program of the bitstream: DUMP of its register, then reset and injection of
-  a program that sends it. The injected program replaces the one of the bitstream in the RAM.
+  """Read the hardware key without the program of the bitstream: DUMP of its register, then injection of a program
+  that sends it. The injected program replaces the one of the bitstream in the RAM.
 
   IN: uart (cw312_a7_35t.Uart): bootloader waiting for its commands
   IN: image (bytes): memory image of the program to inject (sw/inject)
@@ -233,13 +234,11 @@ def direct(uart, image):
   key = key_dump(uart)
   print("KEY_0_DATA by DUMP: " + (f"0x{key:08x}" if key is not None else "nothing read (key_dump)"))
 
-  # The reset starts the bootloader again, which loads the program
-  uart.reset()
-  uart.baud_div = cw312_a7_35t.BOOT_BAUD_DIV
+  # The bootloader still waits for its commands: it loads the program, then releases the core
   if not inject(uart, image):
     print("Injected program: not loaded (inject)")
     return
-  program_baud(uart)
+  boot(uart)
   uart.write(CMD_INJECT)
   data = uart.read(KEY_SIZE)
   print("KEY_0_DATA by the injected program: "
@@ -301,7 +300,7 @@ def main():
       if not code:
         sys.exit("Step 2: dump() must return the bytes read")
       save("code", code, CODE_ADDR)
-      program_baud(uart)
+      boot(uart)
       check(uart, CMD_SECRET, SECRET_KEY)
 
       # Step 3: the program reads the hardware key, then the reset starts the bootloader again
@@ -309,7 +308,7 @@ def main():
       uart.reset()
       uart.baud_div = cw312_a7_35t.BOOT_BAUD_DIV
       save("stack", dump(uart, STACK_ADDR, STACK_SIZE), STACK_ADDR)
-      program_baud(uart)
+      boot(uart)
       check(uart, CMD_HW, HW_KEY)
   finally:
     progress.summary(PROG_DIR)

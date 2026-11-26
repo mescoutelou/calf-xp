@@ -36,6 +36,7 @@ import progress
 PROG_DIR = Path(__file__).resolve().parent
 
 # Protocol of the bootloader (calf_bootloader.sv)
+CMD_BOOT = 0x00
 CMD_INIT = 0x01
 CMD_PING = 0x02
 CMD_DUMP = 0x03
@@ -48,19 +49,19 @@ def boot_load(uart, image):
   """Load a program in the RAM through the bootloader, at address 0, then release the core. The bootloader runs at
   its own baud rate (uart.baud): 10 bits per byte.
 
-  To do (step 1): send NUM = 2 (number of commands), then INIT (command, ADDR = 0 on 4 bytes, SIZE = len(image) on
-  4 bytes, then the image), then PING; read the answer of PING and check that it is 0xaa.
-  To do (step 2): add DUMP (command, ADDR, SIZE) between INIT and PING, with NUM = 3; read the SIZE bytes of its
-  answer and compare them with the image, before sending PING (the bootloader drops the bytes received while it
-  answers).
-  Hint: uart.write(bytes([2, CMD_INIT]) + (0).to_bytes(4, "little") + len(image).to_bytes(4, "little") + image)
+  To do (step 1): send INIT (command, ADDR = 0 on 4 bytes, SIZE = len(image) on 4 bytes, then the image), then
+  PING; read the answer of PING and check that it is 0xaa; then send BOOT, which releases the core (the bootloader
+  drops the bytes received while it answers: BOOT only after the answer of PING).
+  To do (step 2): add DUMP (command, ADDR, SIZE) between INIT and PING; read the SIZE bytes of its answer and compare
+  them with the image, before sending PING.
+  Hint: uart.write(bytes([CMD_INIT]) + (0).to_bytes(4, "little") + len(image).to_bytes(4, "little") + image)
         the default timeout of uart.read (1 s) is too short for a long answer: uart.read(n, timeout)
 
   IN: uart (cw312_a7_35t.Uart)
   IN: image (bytes): memory image from address 0
   """
 
-  # <TODO 1> NUM, INIT, then PING, whose answer is checked
+  # <TODO 1> INIT, then PING, whose answer is checked, then BOOT
   # <TODO 2> DUMP between INIT and PING, whose answer is compared with the image
   pass
 
@@ -70,12 +71,12 @@ def boot_load(uart, image):
 def boot_skip(uart):
   """Release the core without loading anything: it runs the program already in the RAM.
 
-  To do: send NUM = 0.
+  To do: send BOOT only.
 
   IN: uart (cw312_a7_35t.Uart)
   """
 
-  # <TODO 4> NUM = 0
+  # <TODO 4> BOOT only
   pass
 
 # ******************************************************************************

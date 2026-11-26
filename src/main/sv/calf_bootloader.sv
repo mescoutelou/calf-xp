@@ -12,15 +12,14 @@
  * Update Email: mathieu.escouteloup@enseirb-matmeca.fr                        *
  * -----                                                                       *
  * Description:                                                                *
- *   UART bootloader. Protocol (multi-byte fields are little-endian):          *
- *     NUM (1 byte): number of commands, 0 ends immediately                    *
- *     then NUM times CMD (1 byte):                                            *
- *       0x00 IDLE: nothing                                                    *
+ *   UART bootloader. Protocol (multi-byte fields are little-endian): a        *
+ *   sequence of commands CMD (1 byte), until BOOT:                            *
+ *       0x00 BOOT: releases the core                                          *
  *       0x01 INIT: ADDR, SIZE, then SIZE data bytes to write                  *
  *       0x02 PING: answers 0xAA                                               *
  *       0x03 DUMP: ADDR, SIZE, then answers SIZE read bytes                   *
- *       other: treated as IDLE                                                *
- *     ADDR is ADDR_BIT_N / 8 bytes, SIZE is DATA_BIT_N / 8 bytes.             *
+ *       other: ignored                                                        *
+ *   ADDR is ADDR_BIT_N / 8 bytes, SIZE is DATA_BIT_N / 8 bytes.               *
  *   Bytes received while answering (DUMP, PING) are lost: the host must       *
  *   wait for the whole answer before sending the next command.                *
  *   The memory port follows the core convention: byte address, wmask/wdata    *
@@ -77,7 +76,7 @@ module calf_bootloader
 // *****************************************************************************
 // * ENUMERATE
 // *****************************************************************************
-  localparam logic [7:0] CMD_IDLE = 8'h00;
+  localparam logic [7:0] CMD_BOOT = 8'h00;
   localparam logic [7:0] CMD_INIT = 8'h01;
   localparam logic [7:0] CMD_PING = 8'h02;
   localparam logic [7:0] CMD_DUMP = 8'h03;
@@ -86,7 +85,6 @@ module calf_bootloader
 
   typedef enum logic [3:0] {
     FSM_BOOT,
-    FSM_NUM,
     FSM_CMD,
     FSM_ADDR,
     FSM_SIZE,
@@ -96,7 +94,6 @@ module calf_bootloader
     FSM_RD_ACK,
     FSM_RD_TX,
     FSM_PING,
-    FSM_NEXT,
     FSM_WAIT,
     FSM_END
   } fsm_e;
@@ -105,8 +102,6 @@ module calf_bootloader
 // * DECLARATION
 // *****************************************************************************
   fsm_e fsm_r, fsm_n;
-  logic [7:0] num_r, num_n;
-  logic [7:0] cmd_cnt_r, cmd_cnt_n;
   logic [7:0] cmd_r, cmd_n;
   logic [FIELD_BYTE_N_BIT - 1:0] field_cnt_r, field_cnt_n;
   logic [ADDR_BIT_N - 1:0] addr_r, addr_n;
@@ -120,8 +115,6 @@ module calf_bootloader
 // *****************************************************************************
   always_comb begin
     fsm_n = fsm_r;
-    num_n = num_r;
-    cmd_cnt_n = cmd_cnt_r;
     cmd_n = cmd_r;
     field_cnt_n = field_cnt_r;
     addr_n = addr_r;
@@ -133,27 +126,10 @@ module calf_bootloader
 // - BOOT
 // -----------------------------------------------------------------------------
       FSM_BOOT: begin
-        cmd_cnt_n = 'h0;
-
         if (boot_mode_i) begin
-          fsm_n = FSM_NUM;
+          fsm_n = FSM_CMD;
         end else begin
           fsm_n = FSM_END;
-        end
-      end
-
-// -----------------------------------------------------------------------------
-// - NUMBER
-// -----------------------------------------------------------------------------
-      FSM_NUM: begin
-        if (rx_valid_i) begin
-          num_n = rx_data_i;
-
-          if (rx_data_i == 'h0) begin
-            fsm_n = FSM_END;
-          end else begin
-            fsm_n = FSM_CMD;
-          end
         end
       end
 
@@ -162,10 +138,13 @@ module calf_bootloader
 // -----------------------------------------------------------------------------
       FSM_CMD: begin
         if (rx_valid_i) begin
-          cmd_cnt_n = cmd_cnt_r + 'h1;
           cmd_n = rx_data_i;
 
           case (rx_data_i)
+            CMD_BOOT: begin
+              fsm_n = FSM_WAIT;
+            end
+
             CMD_INIT, CMD_DUMP: begin
               fsm_n = FSM_ADDR;
               field_cnt_n = 'h0;
@@ -178,7 +157,7 @@ module calf_bootloader
             end
 
             default: begin
-              fsm_n = FSM_NEXT;
+              fsm_n = FSM_CMD;
             end
           endcase
         end
@@ -208,7 +187,7 @@ module calf_bootloader
             field_cnt_n = 'h0;
 
             if (size_n == 'h0) begin
-              fsm_n = FSM_NEXT;
+              fsm_n = FSM_CMD;
             end else if (cmd_r == CMD_INIT) begin
               fsm_n = FSM_WR_DATA;
             end else begin
@@ -236,7 +215,7 @@ module calf_bootloader
           size_n = size_r - 'h1;
 
           if (size_r == 'h1) begin
-            fsm_n = FSM_NEXT;
+            fsm_n = FSM_CMD;
           end else begin
             fsm_n = FSM_WR_DATA;
           end
@@ -265,7 +244,7 @@ module calf_bootloader
           size_n = size_r - 'h1;
 
           if (size_r == 'h1) begin
-            fsm_n = FSM_NEXT;
+            fsm_n = FSM_CMD;
           end else begin
             fsm_n = FSM_RD_REQ;
           end
@@ -277,23 +256,12 @@ module calf_bootloader
 // -----------------------------------------------------------------------------
       FSM_PING: begin
         if (tx_ready_i) begin
-          fsm_n = FSM_NEXT;
-        end
-      end
-
-// -----------------------------------------------------------------------------
-// - NEXT
-// -----------------------------------------------------------------------------
-      FSM_NEXT: begin
-        if (cmd_cnt_r == num_r) begin
-          fsm_n = FSM_WAIT;
-        end else begin
           fsm_n = FSM_CMD;
         end
       end
 
 // -----------------------------------------------------------------------------
-// - WAIT
+// - WAIT (end of the transmission of the last answer)
 // -----------------------------------------------------------------------------
       FSM_WAIT: begin
         if (tx_ready_i) begin
@@ -364,17 +332,13 @@ module calf_bootloader
   always_ff @(posedge clk_i) begin
     if (rst_i) begin
       fsm_r <= FSM_BOOT;
-      num_r <= 'h0;
-      cmd_cnt_r <= 'h0;
-      cmd_r <= CMD_IDLE;
+      cmd_r <= CMD_BOOT;
       field_cnt_r <= 'h0;
       addr_r <= 'h0;
       size_r <= 'h0;
       data_r <= 'h0;
     end else begin
       fsm_r <= fsm_n;
-      num_r <= num_n;
-      cmd_cnt_r <= cmd_cnt_n;
       cmd_r <= cmd_n;
       field_cnt_r <= field_cnt_n;
       addr_r <= addr_n;

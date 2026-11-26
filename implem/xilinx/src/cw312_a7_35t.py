@@ -7,7 +7,7 @@
  # Initial Author: Mathieu Escouteloup                                         #
  # Initial Email: mathieu.escouteloup@enseirb-matmeca.fr                       #
  # -----                                                                       #
- # Last Updated On: 2026-11-05 07:00:00 pm                                     #
+ # Last Updated On: 2026-11-26 02:00:00 pm                                     #
  # Update Author: Mathieu Escouteloup                                          #
  # Update Email: mathieu.escouteloup@enseirb-matmeca.fr                        #
  # -----                                                                       #
@@ -161,21 +161,27 @@ def fpga_program(scope, bit_file):
   fpga = CW312T_XC7A35T(scope)
   fpga.program(str(bit_file), sck_speed=PROG_SPEED)
 
-def clock_setup(scope, freq):
-  """Start the clock of CALF on HS2. Exits if the clock generator does not lock.
+def clock_setup(scope, freq, adc_mul=1):
+  """Start the clock of CALF on HS2, and the ADC clock of the Husky at adc_mul times HS2: the samples are then
+  synchronous with the core cycles. Exits if a clock does not lock.
 
   IN: scope (chipwhisperer scope)
   IN: freq (float): HS2 frequency asked for, in Hz
+  IN: adc_mul (int): ADC samples per core cycle (1 when the ADC is not used: keeps its clock in range whatever the
+      HS2 frequency)
   OUT: freq (float): HS2 frequency reached, in Hz
   """
 
   scope.clock.clkgen_freq = freq
   if scope._is_husky:
-    # The ADC is not used: keeps its clock in range whatever the HS2 frequency
-    scope.clock.adc_mul = 1
+    scope.clock.adc_mul = adc_mul
   scope.io.hs2 = "clkgen"
   if not scope.try_wait_clkgen_locked(10):
     sys.exit("error: ChipWhisperer clock generator not locked")
+  if scope._is_husky and (adc_mul > 1):
+    time.sleep(0.1)
+    if not scope.clock.adc_locked:
+      sys.exit("error: ChipWhisperer ADC clock not locked")
   return scope.clock.clkgen_freq
 
 def reset(scope, target):
@@ -205,14 +211,15 @@ def add_args(parser):
   parser.add_argument("--freq", type=float, default=CLK_FREQ, help=f"HS2 frequency in Hz, must match CLK_FREQ in hw.h (default: {CLK_FREQ:.0f})")
 
 @contextlib.contextmanager
-def session(xp_dir, args, baud_div=BAUD_DIV):
+def session(xp_dir, args, baud_div=BAUD_DIV, adc_mul=1):
   """Program the FPGA with the bitstream of an experiment (unless args.no_prog), start HS2 and reset the core, then
   give the UART connected to the program. Used by a with: the ChipWhisperer is disconnected when it ends, even on an
-  error.
+  error. The scope stays reachable as uart.scope, e.g. for the power traces.
 
   IN: xp_dir (Path | str): student directory of the experiment
   IN: args (argparse.Namespace): options of add_args
   IN: baud_div (int): BAUD_DIV of CALF at the start, BOOT_BAUD_DIV for a bitstream with the bootloader
+  IN: adc_mul (int): ADC samples per core cycle, for the power traces (1: ADC not used)
   OUT: uart (Uart)
   """
 
@@ -226,7 +233,7 @@ def session(xp_dir, args, baud_div=BAUD_DIV):
     if not args.no_prog:
       fpga_program(scope, args.bit or bit_file(xp_dir))
 
-    freq = clock_setup(scope, args.freq)
+    freq = clock_setup(scope, args.freq, adc_mul)
     target.baud = round(freq / baud_div)
     print(f"HS2 = {freq / 1e6:.3f} MHz, baud = {target.baud}", flush=True)
 

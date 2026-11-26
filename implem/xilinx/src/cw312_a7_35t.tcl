@@ -16,13 +16,14 @@
  # Usage (from any directory):                                                 #
  #   vivado -mode batch -nojournal -nolog                                      #
  #     -source implem/xilinx/src/cw312_a7_35t.tcl                              #
- #     [-tclargs [-boot <0|1>] [-ram <ram_file>] [-key <key>]                  #
+ #     [-tclargs [-boot <0|1>] [-ram <ram_file>] [-key <key>] [-cache <0|1>]   #
  #               [-hw <hw_dir>]... [-xpr <xpr_dir>]]                           #
  # -boot (0 = RAM image, 1 = UART bootloader) overrides BOOT_MODE of the top,  #
  # the top default is kept when omitted. -ram (32-bit word hex file, as        #
  # objcopy -O verilog --verilog-data-width=4) sets RAM_FILE of the top: the    #
  # program is in the bitstream. -key (32-bit, hexadecimal) sets KEY of the     #
- # top, value of the read-only KEY 0 register. -hw adds the .sv and .xdc files #
+ # top, value of the read-only KEY 0 register. -cache (0 = no cache, 1 =       #
+ # cache) overrides CACHE_USE of the top. -hw adds the .sv and .xdc files      #
  # of a directory (not recursive), in order: a file replaces the one with the  #
  # same name in src/main/sv or implem/xilinx/src, the others are added. -xpr   #
  # is the project directory, implem/xilinx/xpr by default. Sources are         #
@@ -54,7 +55,7 @@ set SV_PKG [list \
 # ******************************************************************************
 # * ARGUMENT
 # ******************************************************************************
-set USAGE "usage: vivado -mode batch -source [info script] \[-tclargs \[-boot <0|1>\] \[-ram <ram_file>\] \[-key <key>\] \[-hw <hw_dir>\]... \[-xpr <xpr_dir>\]\]"
+set USAGE "usage: vivado -mode batch -source [info script] \[-tclargs \[-boot <0|1>\] \[-ram <ram_file>\] \[-key <key>\] \[-cache <0|1>\] \[-hw <hw_dir>\]... \[-xpr <xpr_dir>\]\]"
 
 set GENERIC [list]
 set HW_DIR_LIST [list]
@@ -88,6 +89,12 @@ foreach {OPT VAL} $argv {
         error "-key must be a 32-bit hexadecimal value, got '$VAL'"
       }
       lappend GENERIC "KEY=32'h[regsub {^0x} $VAL {}]"
+    }
+    -cache {
+      if {$VAL ni {0 1}} {
+        error "-cache must be 0 (no cache) or 1 (cache), got '$VAL'"
+      }
+      lappend GENERIC "CACHE_USE=1'b$VAL"
     }
     -hw {
       set HW_DIR [file normalize $VAL]

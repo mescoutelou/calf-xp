@@ -13,8 +13,8 @@
  * -----                                                                       *
  * Description: Host side of a bootloader session (protocol in                 *
  * calf_bootloader.sv): INIT writes the image at address 0, DUMP reads it back *
- * to check it, and PING checks that the bootloader answers 0xAA. The          *
- * bootloader then releases the core.                                          *
+ * to check it, PING checks that the bootloader answers 0xAA, and BOOT         *
+ * releases the core.                                                          *
  */
 
 #include "boot_host.h"
@@ -23,12 +23,12 @@
 #include <iostream>
 
 // Protocol of calf_bootloader.sv
+static const uint8_t CMD_BOOT = 0x00;
 static const uint8_t CMD_INIT = 0x01;
 static const uint8_t CMD_PING = 0x02;
 static const uint8_t CMD_DUMP = 0x03;
 static const uint8_t PING_DATA = 0xaa;
 
-static const int CMD_N = 3;         // INIT, DUMP, PING
 static const int ADDR_BYTE_N = 4;   // ADDR_BIT_N / 8
 static const int SIZE_BYTE_N = 4;   // DATA_BIT_N / 8
 
@@ -39,7 +39,6 @@ BootHost::BootHost(UartHost& uart, const Image& image)
 
 void BootHost::start() {
   uart_.set_capture(true);
-  uart_.send(CMD_N);
 
   uart_.send(CMD_INIT);
   uart_.send_field(0, ADDR_BYTE_N);
@@ -68,6 +67,7 @@ void BootHost::step() {
     case WAIT_PING:
       if (uart_.received().size() >= 1) {
         check_ping();
+        uart_.send(CMD_BOOT);
         // From now on, the bytes received come from the program
         uart_.set_capture(false);
         state_ = DONE;

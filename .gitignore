@@ -6,7 +6,7 @@
 *obj/
 *vcd/
 *xpr/
-*trace/
+trace/
 xp/*/verilator/
 xp/*/dump/
 xp/*/example.txt
