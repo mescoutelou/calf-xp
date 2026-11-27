@@ -46,13 +46,13 @@ TRACE_DIR = PROG_DIR / "trace"
 CMD_PASS = {False: b"P", True: b"p"}    # password_check, password_check_ct
 
 # The password has PASS_LEN characters, each one of CHARSET (what the attacker tries per position)
-PASS_LEN = 4
+PASS_LEN = 8
 CHARSET = "abcdefghijklmnopqrstuvwxyz0123456789"
 # Filler of the positions not found yet (any character of the set)
 FILLER = ord(CHARSET[0])
 
-# Window of the captures: a few hundred samples cover the whole check (sca.ADC_MUL samples per cycle)
-SAMPLES = 700
+# Window of the captures: about a thousand samples cover the whole check (sca.ADC_MUL samples per cycle)
+SAMPLES = 1100
 # Traces averaged per candidate: the trace of the right character stands out well above the noise
 AVG_N = 10
 

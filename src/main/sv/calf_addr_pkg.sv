@@ -66,5 +66,6 @@ package calf_addr_pkg;
 // *****************************************************************************
   localparam int KEY_ADDR_SIZE = 'h10;
   localparam int KEY_ADDR_N_BIT = $clog2(KEY_ADDR_SIZE);
-  localparam logic [KEY_ADDR_N_BIT - 1:0] KEY_ADDR_OFFSET_DATA = 'h00;
+  localparam logic [KEY_ADDR_N_BIT - 1:0] KEY_ADDR_OFFSET_DATA_0 = 'h00;
+  localparam logic [KEY_ADDR_N_BIT - 1:0] KEY_ADDR_OFFSET_DATA_1 = 'h04;
 endpackage

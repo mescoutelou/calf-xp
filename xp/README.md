@@ -237,7 +237,7 @@ python3 xp/S0_1_uart/xp.py         # corrigé, sur la carte
   | `boot` | `true` / `false` | bootloader UART | `-boot 1` / `-boot 0` |
   | `ram` | `true` / `false` | programme de `sw/main` dans l'image RAM | `-ram <image>` |
   | `cache` | `true` / `false` | cache du cœur | `-cache 1` / `-cache 0` |
-  | `key` | `"<hexadécimal>"`, entre guillemets (défaut `"00000000"`) | valeur du registre `KEY_0_DATA` | `-key <clé>` |
+  | `key` | `"<hexadécimal>"`, 1 à 16 chiffres entre guillemets (défaut `"00000000"`) | valeur (64 bits) du registre KEY 0 : `KEY_0_DATA_1` puis `KEY_0_DATA_0` | `-key <clé>` |
 
   | TP | `bit` | `boot` | `ram` | `cache` | `key` |
   |----|-------|--------|-------|---------|-------|
@@ -247,16 +247,18 @@ python3 xp/S0_1_uart/xp.py         # corrigé, sur la carte
   | 0_3_dump | `true` | `true` | `true` | `false` | secrète |
   | 1_0_cycle | `true` | `true` | `false` (l'étudiant charge son programme) | `true` | `"00000000"` |
   | 2_0_trace | `true` | `true` | `false` (l'étudiant charge son programme) | `false` | `"00000000"` |
-  | 2_1_spa | `true` | `true` | `false` (l'étudiant charge son programme) | `false` | `"666c3463"` (mot de passe secret `c4lf`) |
-  | 2_2_spa | `true` | `true` | `false` (l'étudiant charge son programme) | `false` | `"c0de1234"` (exposant secret) |
+  | 2_1_spa | `true` | `true` | `false` (l'étudiant charge son programme) | `false` | secrète |
+  | 2_2_spa | `true` | `true` | `false` (l'étudiant charge son programme) | `false` | secrète |
   | 2_3_ttest | `true` | `true` | `false` (l'étudiant charge son programme) | `false` | `"00000000"` (inutilisée) |
   | 2_4_mask | `true` | `true` | `false` (l'étudiant charge son programme) | `false` | `"00000000"` (inutilisée) |
 
   Pour 0_0_sim, `boot`, `ram`, `cache` et `key` sont ceux de la simulation
   (RAM préchargée, sans bootloader, cache désactivé, clé par défaut), pour
-  mémoire : `sim/sim.py` ne les lit pas. La clé de 0_3_dump n'est jamais dans le répertoire
-  étudiant ; `gen.py` ne l'affiche pas, mais le journal de Vivado
-  (`xpr/vivado.log` du corrigé) la contient.
+  mémoire : `sim/sim.py` ne les lit pas. Les clés secrètes (0_3_dump,
+  2_1_spa, 2_2_spa) ne sont que dans le `gen.yaml` du corrigé, jamais dans le
+  répertoire étudiant ni dans ce fichier, qui reste dans la branche étudiante ;
+  `gen.py` ne les affiche pas, mais le journal de Vivado (`xpr/vivado.log` du
+  corrigé) les contient.
 - Le flot Vivado est `implem/xilinx/src/cw312_a7_35t.tcl -tclargs -boot 0
   -key 00000000 -ram <image> -xpr xp/S0_1_uart/xpr [-hw xp/S0_1_uart/hw]` : chaque TP a son
   projet, plusieurs `gen.py` peuvent tourner en même temps.

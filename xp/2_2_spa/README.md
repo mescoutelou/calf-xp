@@ -125,6 +125,7 @@ accumulée dépend encore des bits de l'exposant, même si les opérations sont
 les mêmes.) Quelle parade faudrait-il alors ? La vraie défense contre cette
 attaque comparative est le *blinding* : randomiser la base ou l'exposant à
 chaque appel (par exemple `e' = e + k·(P−1)` avec `k` tiré au hasard, qui
-donne le même résultat car `x^(P−1) = 1 mod P`), pour que la référence ne soit
-jamais deux fois la même et qu'aucune comparaison ne soit possible. Le
+donne le même résultat car `x^(P−1) = 1 mod P` ; `e'` peut dépasser 32 bits,
+et `modexp` devrait alors en parcourir plus), pour que la référence ne soit jamais
+deux fois la même et qu'aucune comparaison ne soit possible. Le
 masquage, étudié au TP 2_4, repose sur la même idée de randomisation.

@@ -30,7 +30,7 @@ uint32_t main(void) {
       continue;
 
     uint32_t x = uart_read_word();
-    uint32_t e = ((cmd == CMD_EXP) || (cmd == CMD_EXP_ALWAYS)) ? uart_read_word() : KEY_0_DATA;
+    uint32_t e = ((cmd == CMD_EXP) || (cmd == CMD_EXP_ALWAYS)) ? uart_read_word() : KEY_0_DATA_0;
 
     GPIO_A_OUT |= GPIO_TRIGGER;
     uint32_t y = always ? modexp_always(x, e) : modexp(x, e);

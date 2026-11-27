@@ -49,7 +49,7 @@ Le programme répond à deux commandes, une fois démarré (9600 bauds) :
 | `K` puis une valeur (4 octets, little-endian) | `secret_key: OK` si c'est la clé du code, sinon `secret_key: KO` |
 | `H` puis une valeur (4 octets, little-endian) | `hw_key: OK` si c'est la clé matérielle, sinon `hw_key: KO` |
 
-La clé matérielle est la valeur du registre en lecture seule `KEY_0_DATA`, à
+La clé matérielle est la valeur du registre en lecture seule `KEY_0_DATA_0`, à
 l'adresse `0x10000300` (`sw/common/src/hw.h`) : elle est fixée à la
 génération du bitstream et n'est pas dans le code.
 
@@ -115,7 +115,7 @@ qui construisent la constante, la valeur de la clé et la réponse
 
 ### Étape 3 : la clé de la pile
 
-Comme `stack_copy` à l'étape 1, la commande `H` lit le registre `KEY_0_DATA`
+Comme `stack_copy` à l'étape 1, la commande `H` lit le registre `KEY_0_DATA_0`
 et en garde une copie dans la pile. Après le reset, le bootloader relit le
 haut de la mémoire dans `dump/stack.txt` : la mémoire n'est pas effacée par
 un reset.
@@ -173,7 +173,7 @@ directs à la clé matérielle :
    `KEY_SIZE` octets à l'adresse `KEY_ADDR` (`0x10000300`) avec `dump()` et
    les convertit en entier.
 2. **Injection de code** : compléter `sw/inject/main.c`, un programme qui
-   envoie `KEY_0_DATA` sur l'UART (4 octets) à chaque octet reçu, puis
+   envoie `KEY_0_DATA_0` sur l'UART (4 octets) à chaque octet reçu, puis
    `inject()` dans `xp.py`, qui le charge à l'adresse 0 comme dans 0_2_boot :
    `INIT`, puis `PING`, dont la réponse arrive une fois toute l'image reçue.
    Le script envoie ensuite `BOOT`.

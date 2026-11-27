@@ -49,8 +49,9 @@
 #define UART_0_RX_DATA  (*(volatile uint32_t *) (UART_0_BASE + 0x10))
 #define UART_0_TX_DATA  (*(volatile uint32_t *) (UART_0_BASE + 0x14))
 
-// KEY 0 register: read-only, value set when the bitstream is built
+// KEY 0 register: read-only, 64-bit value set when the bitstream is built, low word in DATA_0, high word in DATA_1
 #define KEY_0_BASE      0x10000300
-#define KEY_0_DATA      (*(volatile uint32_t *) (KEY_0_BASE + 0x00))
+#define KEY_0_DATA_0    (*(volatile uint32_t *) (KEY_0_BASE + 0x00))
+#define KEY_0_DATA_1    (*(volatile uint32_t *) (KEY_0_BASE + 0x04))
 
 #endif /* __HW_H__ */

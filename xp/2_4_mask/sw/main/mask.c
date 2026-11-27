@@ -34,9 +34,10 @@ void xor_masked(uint32_t a0, uint32_t a1, uint32_t b0, uint32_t b1, uint32_t r,
 }
 
 /* Masked AND, ISW gadget: shares c0, c1 with c0 ^ c1 = a & b, using the fresh mask r, drawn at random for each
-   call. Equations and order of the intermediates: exercices 1 and 2. */
-void and_masked(uint32_t a0, uint32_t a1, uint32_t b0, uint32_t b1, uint32_t r,
-                                          uint32_t *c0, uint32_t *c1) {
+   call. Equations and order of the intermediates: exercices 1 and 2. noipa: compiled as written, not inlined in
+   or_masked(). */
+void __attribute__((noipa)) and_masked(uint32_t a0, uint32_t a1, uint32_t b0, uint32_t b1, uint32_t r,
+                                                               uint32_t *c0, uint32_t *c1) {
   uint32_t t;
 
   /* <TODO 2> masked AND of exercice 2: compute the intermediates one by one in t, in the order found; a barrier

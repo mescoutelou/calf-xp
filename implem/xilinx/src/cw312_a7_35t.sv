@@ -20,7 +20,8 @@
  *   RAM image: RAM_FILE parameter (32-bit word hex file, objcopy -O verilog   *
  *   --verilog-data-width=4), when not empty (at most RAM_FILE_CHAR_N_MAX      *
  *   characters) it overrides CALF_SYS_USR.RAM_FILE.                           *
- *   Key: KEY parameter, value of the read-only KEY 0 register (calf_key).     *
+ *   Key: KEY parameter (64 bits), value of the read-only KEY 0 register       *
+ *   (calf_key): DATA_0 is its low word, DATA_1 its high word.                 *
  *   Cache: CACHE_USE parameter (default: the system package value).           *
  *   GPIO: bits 0-2 are LED 0-2, bit 3 is the trigger (IO4), bit 7 is IO3,     *
  *   each driven when its ENO bit is set. No input pad: GPIO pins read back    *
@@ -45,7 +46,7 @@ module calf_cw312_a7_35t
     parameter int                                   RST_CYCLE_N = 64,
     parameter bit                                   BOOT_MODE = 1'b0,
     parameter logic [RAM_FILE_CHAR_N_MAX * 8 - 1:0] RAM_FILE = "",
-    parameter logic [31:0]                          KEY = 'h0,
+    parameter logic [63:0]                          KEY = 'h0,
     parameter bit                                   CACHE_USE = CALF_SYS_USR_DEFAULT.CORE_CACHE_USE,
 
     localparam int                                  RST_CYCLE_BIT_N = $clog2(RST_CYCLE_N + 1)

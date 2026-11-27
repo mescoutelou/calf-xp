@@ -276,10 +276,12 @@ def main():
   parser.add_argument("--and", dest="and", action="store_true", help="only the AND gadget")
   parser.add_argument("--or", dest="or", action="store_true", help="only the OR gadget")
   parser.add_argument("--control", action="store_true", help="Step 2: random-vs-random control (no leak expected)")
-  parser.add_argument("--specific", action="store_true", help="Step 3: specific t-test on one bit of a^b")
+  parser.add_argument("--specific", action="store_true", help="Step 3: specific t-test on one bit of a^b (XOR gadget)")
   parser.add_argument("--progress", action="store_true", help="Print the progress (TODO and DONE markers) and exit")
 
   ARGS = parser.parse_args()
+  if ARGS.specific and (getattr(ARGS, "and") or getattr(ARGS, "or") or ARGS.control):
+    parser.error("--specific is on the XOR gadget only: --and, --or and --control do not apply")
 
   if ARGS.progress:
     progress.show(PROG_DIR)

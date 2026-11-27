@@ -45,7 +45,7 @@ package calf_sys_pkg;
     int SPI_CLK_DIV_BIT_N;
     int SPI_CLK_DIV_INIT_N;
 
-    logic [31:0] KEY;
+    logic [63:0] KEY;
   } calf_sys_usr_t;
 
   typedef struct packed {
@@ -77,7 +77,7 @@ package calf_sys_pkg;
     int SPI_CLK_DIV_BIT_N;
     int SPI_CLK_DIV_INIT_N;
 
-    logic [31:0] KEY;
+    logic [63:0] KEY;
   } calf_sys_cfg_t;
 
   function automatic calf_sys_cfg_t calf_sys_cfg_f(calf_sys_usr_t u);
@@ -133,7 +133,7 @@ package calf_sys_pkg;
     UART_BAUD_INIT_N: 5208,
     SPI_CLK_DIV_BIT_N: 16,
     SPI_CLK_DIV_INIT_N: 2,
-    KEY: 'h0000_0000
+    KEY: 'h0000_0000_0000_0000
   };
   localparam calf_sys_cfg_t CALF_SYS_CFG_DEFAULT = calf_sys_cfg_f(CALF_SYS_USR_DEFAULT);
 

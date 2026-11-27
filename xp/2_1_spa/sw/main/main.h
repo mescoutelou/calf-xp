@@ -11,11 +11,11 @@
  * Update Author: Mathieu Escouteloup                                          *
  * Update Email: mathieu.escouteloup@enseirb-matmeca.fr                        *
  * -----                                                                       *
- * Description: TP 2_1_spa: a 4-character password check whose control flow    *
+ * Description: TP 2_1_spa: an 8-character password check whose control flow   *
  * leaks the secret through the power trace, loaded through the UART           *
  * bootloader. Commands of the host:                                           *
- *   'P' c0 c1 c2 c3: check the password (password_check, early exit)          *
- *   'p' c0 c1 c2 c3: the same with password_check_ct (constant flow)          *
+ *   'P' c0 ... c7: check the password (password_check, early exit)            *
+ *   'p' c0 ... c7: the same with password_check_ct (constant flow)            *
  * The trigger (IO4) is high during the check, then 1 byte is sent back        *
  * (1 = right password, 0 = wrong).                                            *
  */
@@ -34,8 +34,8 @@
 #define CMD_PASS     'P'
 #define CMD_PASS_CT  'p'
 
-// pass.c: 4-character password (one character per byte of KEY 0), early exit and constant flow
-#define PASS_LEN 4
+// pass.c: 8-character password (one character per byte of KEY 0), early exit and constant flow
+#define PASS_LEN 8
 int password_check(const uint8_t *guess);
 int password_check_ct(const uint8_t *guess);
 

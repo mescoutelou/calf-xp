@@ -11,11 +11,12 @@
  * Update Author: Mathieu Escouteloup                                          *
  * Update Email: mathieu.escouteloup@enseirb-matmeca.fr                        *
  * -----                                                                       *
- * Description: Memory-mapped read-only key: the DATA register returns KEY, a  *
- * value set when the design is built (e.g. a bitstream generic), and absent   *
- * from the software. Writes are ignored. Reads are decoded on the word: a     *
- * byte access (e.g. the bootloader DUMP) returns the whole word, and the      *
- * reader selects its byte lane.                                               *
+ * Description: Memory-mapped read-only key: KEY, a value of two words set     *
+ * when the design is built (e.g. a bitstream generic), and absent from the    *
+ * software. The DATA_0 register returns its low word, DATA_1 its high word.   *
+ * Writes are ignored. Reads are decoded on the word: a byte access (e.g. the  *
+ * bootloader DUMP) returns the whole word, and the reader selects its byte    *
+ * lane.                                                                       *
  */
 
 
@@ -29,10 +30,10 @@ module calf_key
 // * PARAMETER
 // *****************************************************************************
   #(
-    parameter int                       DATA_BIT_N = 32,
-    parameter logic [DATA_BIT_N - 1:0]  KEY = 'h0,
+    parameter int                           DATA_BIT_N = 32,
+    parameter logic [2 * DATA_BIT_N - 1:0]  KEY = 'h0,
 
-    localparam int                      DATA_BYTE_N = DATA_BIT_N / 8
+    localparam int                          DATA_BYTE_N = DATA_BIT_N / 8
   )
 
 // *****************************************************************************
@@ -72,8 +73,11 @@ module calf_key
   always_comb begin
     rready_n = mem_valid_i && (mem_wmask_i == 'h0);
     case (word_addr_w)
-      KEY_ADDR_OFFSET_DATA: begin
-        rdata_n = KEY;
+      KEY_ADDR_OFFSET_DATA_0: begin
+        rdata_n = KEY[DATA_BIT_N - 1:0];
+      end
+      KEY_ADDR_OFFSET_DATA_1: begin
+        rdata_n = KEY[2 * DATA_BIT_N - 1:DATA_BIT_N];
       end
       default: begin
         rdata_n = 'h0;

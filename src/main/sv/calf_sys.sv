@@ -407,7 +407,7 @@ module calf_sys
 // *****************************************************************************
   calf_key #(
     .DATA_BIT_N       (CALF_SYS_CFG.DATA_BIT_N),
-    .KEY              (CALF_SYS_CFG.KEY[CALF_SYS_CFG.DATA_BIT_N - 1:0])
+    .KEY              (CALF_SYS_CFG.KEY[2 * CALF_SYS_CFG.DATA_BIT_N - 1:0])
   ) key_0_m (
     .clk_i            (clk_i),
     .rst_i            (rst_i),

@@ -21,7 +21,7 @@
  # -boot (0 = RAM image, 1 = UART bootloader) overrides BOOT_MODE of the top,  #
  # the top default is kept when omitted. -ram (32-bit word hex file, as        #
  # objcopy -O verilog --verilog-data-width=4) sets RAM_FILE of the top: the    #
- # program is in the bitstream. -key (32-bit, hexadecimal) sets KEY of the     #
+ # program is in the bitstream. -key (64-bit, hexadecimal) sets KEY of the     #
  # top, value of the read-only KEY 0 register. -cache (0 = no cache, 1 =       #
  # cache) overrides CACHE_USE of the top. -hw adds the .sv and .xdc files      #
  # of a directory (not recursive), in order: a file replaces the one with the  #
@@ -85,10 +85,10 @@ foreach {OPT VAL} $argv {
       lappend GENERIC "RAM_FILE=\"$RAM_FILE\""
     }
     -key {
-      if {![regexp {^(0x)?[0-9a-fA-F]{1,8}$} $VAL]} {
-        error "-key must be a 32-bit hexadecimal value, got '$VAL'"
+      if {![regexp {^(0x)?[0-9a-fA-F]{1,16}$} $VAL]} {
+        error "-key must be a 64-bit hexadecimal value, got '$VAL'"
       }
-      lappend GENERIC "KEY=32'h[regsub {^0x} $VAL {}]"
+      lappend GENERIC "KEY=64'h[regsub {^0x} $VAL {}]"
     }
     -cache {
       if {$VAL ni {0 1}} {

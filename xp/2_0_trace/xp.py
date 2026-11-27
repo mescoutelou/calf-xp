@@ -317,6 +317,8 @@ def main():
   parser.add_argument("--progress", action="store_true", help="Print the progress (TODO and DONE markers) and exit")
 
   ARGS = parser.parse_args()
+  if (ARGS.noise or ARGS.diff) and ARGS.n is not None and ARGS.n < 2:
+    parser.error("--noise and --diff need -n 2 or more: a standard deviation takes at least 2 traces")
 
   if ARGS.progress:
     progress.show(PROG_DIR)

@@ -185,6 +185,17 @@ python3 xp/2_4_mask/xp.py --broken
 Le `and` masqué doit passer (`|t| < 4,5`). La variante cassée `and_broken`
 (fournie), sans masque frais, doit **fuir** (`|t| > 4,5`).
 
+Dans `lst/2_4_mask.lst`, vérifier que les `xor` de `and_masked` suivent
+l'ordre de l'exercice 2. Le compilateur peut calculer les produits `&` à
+l'avance, l'un après l'autre : est-ce sans risque (exercice 5) ?
+
+Un `|t|` sous 4,5 signifie seulement qu'aucune fuite n'est visible avec 2000
+traces par classe : le `|t|` d'une fuite croît comme la racine carrée du
+nombre de traces. Une fuite faible, par exemple due à l'ordre des instructions
+choisi par le compilateur, n'apparaît qu'avec plus de traces. Pour s'en
+assurer, augmenter `N`, le nombre de traces par classe, en tête de `xp.py` : à
+20 000, la capture dure dix fois plus longtemps.
+
 **À valider :** le `and` masqué ne fuit pas, le cassé fuit. Quelle valeur
 intermédiaire fuit dans le cassé, et comment le masque frais `r` l'en empêche ?
 

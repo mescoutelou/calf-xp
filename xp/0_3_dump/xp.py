@@ -56,7 +56,7 @@ CMD_HW = b"H"
 # Command of the injected program (step 5): any byte
 CMD_INJECT = b"?"
 
-# KEY_0_DATA register (sw/common/src/hw.h)
+# KEY_0_DATA_0 register (sw/common/src/hw.h)
 KEY_ADDR = 0x10000300
 KEY_SIZE = 4
 
@@ -195,7 +195,7 @@ def residue(uart):
 # * STEP 5: DIRECT ACCESS
 # ******************************************************************************
 def key_dump(uart):
-  """Read the KEY_0_DATA register through the bootloader, as any memory word.
+  """Read the KEY_0_DATA_0 register through the bootloader, as any memory word.
 
   To do (step 5): read the KEY_SIZE bytes at KEY_ADDR with dump(), and return them as an integer (little-endian).
 
@@ -203,7 +203,7 @@ def key_dump(uart):
   OUT: key (int | None): None if the KEY_SIZE bytes were not read
   """
 
-  # <TODO 5> dump() of KEY_0_DATA, converted to an integer
+  # <TODO 5> dump() of KEY_0_DATA_0, converted to an integer
   return None
 
 def inject(uart, image):
@@ -232,7 +232,7 @@ def direct(uart, image):
 
   # The bootloader reads the register as any word of the memory
   key = key_dump(uart)
-  print("KEY_0_DATA by DUMP: " + (f"0x{key:08x}" if key is not None else "nothing read (key_dump)"))
+  print("KEY_0_DATA_0 by DUMP: " + (f"0x{key:08x}" if key is not None else "nothing read (key_dump)"))
 
   # The bootloader still waits for its commands: it loads the program, then releases the core
   if not inject(uart, image):
@@ -241,7 +241,7 @@ def direct(uart, image):
   boot(uart)
   uart.write(CMD_INJECT)
   data = uart.read(KEY_SIZE)
-  print("KEY_0_DATA by the injected program: "
+  print("KEY_0_DATA_0 by the injected program: "
         + (f"0x{int.from_bytes(data, 'little'):08x}" if len(data) == KEY_SIZE else "no answer (sw/inject/main.c)"))
 
 # ******************************************************************************
@@ -264,6 +264,8 @@ def main():
   parser.add_argument("--progress", action="store_true", help="Print the progress (TODO and DONE markers) and exit")
 
   ARGS = parser.parse_args()
+  if ARGS.residue and ARGS.no_prog:
+    parser.error("--residue needs a fresh FPGA programming: remove --no-prog")
 
   if ARGS.progress:
     progress.show(PROG_DIR)

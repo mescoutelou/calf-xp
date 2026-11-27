@@ -92,9 +92,9 @@ def capture_setup(uart, samples, offset=0):
   scope.adc.offset = offset
 
 def capture(uart, data, answer_n, timeout=1.0):
-  """Capture one trace: arm the scope, send the data that start the operation of the program, wait for the trigger,
-  then read the answer of the program. Raises RuntimeError if the trigger does not rise or if the answer is
-  incomplete.
+  """Capture one trace: drop the bytes left by a previous answer, arm the scope, send the data that start the
+  operation of the program, wait for the trigger, then read the answer of the program. Raises RuntimeError if the
+  trigger does not rise or if the answer is incomplete.
 
   IN: uart (cw312_a7_35t.Uart)
   IN: data (bytes): sent to the program
@@ -105,6 +105,7 @@ def capture(uart, data, answer_n, timeout=1.0):
   """
 
   scope = uart.scope
+  uart.flush()
   scope.arm()
   uart.write(data)
   if scope.capture():

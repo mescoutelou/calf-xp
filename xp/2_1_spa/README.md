@@ -1,7 +1,7 @@
 # TP 2_1_spa : SPA sur un mot de passe
 
 Deuxième TP de la série sur les canaux auxiliaires par la consommation. On
-attaque la vérification d'un mot de passe de 4 caractères qui compare les
+attaque la vérification d'un mot de passe de 8 caractères qui compare les
 caractères un à un et s'arrête au premier faux. Cet arrêt anticipé est une
 fuite du flot de contrôle : un essai dont le premier caractère est le bon fait
 une comparaison de plus, et **sa trace de consommation s'écarte** de celle des
@@ -34,16 +34,16 @@ par le bootloader, puis capture les traces. Les courbes sont dans
 
 ## Le programme
 
-Le programme reçoit une commande d'un octet, lit 4 caractères, les vérifie avec
+Le programme reçoit une commande d'un octet, lit 8 caractères, les vérifie avec
 le trigger (IO4) à 1, puis renvoie 1 octet : 1 si le mot de passe est bon, 0
-sinon. Le mot de passe secret est dans le registre `KEY_0`, fixé à la
-fabrication du bitstream (un caractère par octet) : il n'apparaît dans aucun
-fichier source.
+sinon. Le mot de passe secret est dans le registre `KEY_0` (64 bits, lus en
+deux mots `KEY_0_DATA_0` et `KEY_0_DATA_1`), fixé à la fabrication du
+bitstream (un caractère par octet) : il n'apparaît dans aucun fichier source.
 
 | Commande | Vérification |
 |----------|--------------|
-| `P` c0 c1 c2 c3 | `password_check` : comparaison caractère par caractère, arrêt au premier faux |
-| `p` c0 c1 c2 c3 | `password_check_ct` : la même, à flot constant |
+| `P` c0 … c7 | `password_check` : comparaison caractère par caractère, arrêt au premier faux |
+| `p` c0 … c7 | `password_check_ct` : la même, à flot constant |
 
 On suppose les caractères dans l'ensemble `a-z0-9`, soit 36 possibilités par
 position.
@@ -109,13 +109,13 @@ python3 xp/2_1_spa/xp.py --recover
 
 Le script retrouve le mot de passe et vérifie qu'il est accepté.
 
-**À valider :** le mot de passe, et le nombre d'essais (à comparer aux 36^4
+**À valider :** le mot de passe, et le nombre d'essais (à comparer aux 36^8
 d'une recherche exhaustive). Pourquoi le dernier caractère ne se lit-il pas
 dans les traces ?
 
 ### Étape 3 : la vérification à flot constant
 
-Écrire `password_check_ct()` dans `sw/main/pass.c` : comparer les quatre
+Écrire `password_check_ct()` dans `sw/main/pass.c` : comparer les huit
 caractères sans branchement sur la saisie, en accumulant leurs différences
 (par exemple un `|` de `^`), sans sortie anticipée. Le résultat
 reste juste, mais le flot ne dépend plus des caractères : toutes les traces se

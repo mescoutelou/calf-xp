@@ -13,7 +13,7 @@
  * -----                                                                       *
  * Description: Program to inject, in TP 0_3_dump (step 5): loaded in the RAM  *
  * by the bootloader (xp.py --direct) in place of the program of the           *
- * bitstream, it sends the hardware key KEY_0_DATA on UART 0 each time it      *
+ * bitstream, it sends the hardware key KEY_0_DATA_0 on UART 0 each time it      *
  * receives a byte.                                                            *
  */
 
@@ -28,7 +28,7 @@ uint32_t main(void) {
     // Waits for a byte: the PC has switched to the baud rate of the program
     uart_read();
 
-    // <TODO 5> send KEY_0_DATA (4 bytes, little-endian, see uart.h)
+    // <TODO 5> send KEY_0_DATA_0 (4 bytes, little-endian, see uart.h)
   }
 
   return 0;
